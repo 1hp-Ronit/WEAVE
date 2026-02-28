@@ -1,5 +1,8 @@
 # 🗄️ WEAVE
 
+<img width="1068" height="1062" alt="image" src="https://github.com/user-attachments/assets/47fd149d-985d-464e-b37f-8991e2a8d8bc" />
+
+
 > **Turn a single sentence into a live, queryable, self-updating enterprise database — fully automated.**
 
 Prompt2Dataset is an AI-powered data pipeline that lets companies describe the data they need in plain English. A multi-agent system autonomously finds the best sources on the web, scrapes them, structures the raw content into a clean schema using a local LLM, stores everything in a hybrid SQL + vector database, and keeps it automatically refreshed — all exposed through a REST API.
