@@ -98,14 +98,17 @@ class SQLStore:
         return f"ds_{dataset_id.replace('-', '_')}"
 
     def create_records_table(self, dataset_id: str, schema: dict):
-        """Create a records table with columns from the schema."""
+        """Drop and recreate the records table so schema changes always take effect."""
         table = self._table_name(dataset_id)
         fields = schema.get("fields", [])
+
+        # Fields to skip — handled explicitly below
+        RESERVED = {"id", "source_url", "scraped_at"}
 
         col_defs = ['id TEXT PRIMARY KEY']
         for f in fields:
             name = f.get("name")
-            if not name or name == "id":
+            if not name or name in RESERVED:
                 continue
             sql_type = {
                 "string": "TEXT",
@@ -120,27 +123,50 @@ class SQLStore:
         col_defs.append("source_url TEXT")
         col_defs.append("scraped_at TEXT")
 
-        ddl = f"CREATE TABLE IF NOT EXISTS {table} ({', '.join(col_defs)})"
+        # Always drop and recreate — ensures schema changes are applied
+        # and stale tables from failed runs don't silently persist
+        self.conn.execute(f"DROP TABLE IF EXISTS {table}")
+        ddl = f"CREATE TABLE {table} ({', '.join(col_defs)})"
         self.conn.execute(ddl)
         self.conn.commit()
         logger.info("records_table_created", table=table, columns=len(col_defs))
 
+    def _get_table_columns(self, table: str) -> set:
+        """Return the set of column names that exist in a table."""
+        try:
+            rows = self.conn.execute(f"PRAGMA table_info({table})").fetchall()
+            return {row["name"] for row in rows}
+        except sqlite3.Error:
+            return set()
+
     def insert_records(self, dataset_id: str, records: list[dict]) -> int:
-        """Insert records, skipping duplicates (by id)."""
+        """Insert records, skipping duplicates (by id) and unknown columns."""
         if not records:
             return 0
 
         table = self._table_name(dataset_id)
+        existing_cols = self._get_table_columns(table)
         inserted = 0
 
         for record in records:
-            # Serialize any lists/dicts to JSON strings
+            # Ensure ID is always a valid string
+            import uuid as _uuid
+            if not record.get("id") or not isinstance(record.get("id"), str):
+                record = dict(record)
+                record["id"] = str(_uuid.uuid4())
+
+            # Only keep columns that exist in the table, serialize lists/dicts
             clean = {}
             for k, v in record.items():
+                if k not in existing_cols:
+                    continue   # skip columns the schema didn't create
                 if isinstance(v, (list, dict)):
                     clean[k] = json.dumps(v)
                 else:
                     clean[k] = v
+
+            if not clean:
+                continue
 
             columns = ", ".join(clean.keys())
             placeholders = ", ".join("?" for _ in clean)

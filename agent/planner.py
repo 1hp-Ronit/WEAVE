@@ -13,23 +13,26 @@ from utils.logger import get_logger
 logger = get_logger(__name__)
 
 PLANNER_SYSTEM = """You are a data research strategist.
-Given a dataset goal, generate optimal web search queries to find the best data sources.
+Given a dataset goal, generate specific search queries to find relevant data source URLs.
 
-Focus on:
-- Official government websites (.gov, .gov.in, data.gov, etc.)
-- Official organizational portals
-- Open data platforms
-- Structured data pages (not news or opinion)
+Rules:
+- Queries must be specific and targeted — include exact site names or domains when known
+- Focus on pages that contain actual structured data (tables, listings, directories)
+- Avoid news articles, forums, academic papers, opinion pieces
+- For government data: target .gov domains, official portals, open data platforms
+- Output ONLY valid JSON, no markdown
 
-Output ONLY valid JSON, no markdown.
+Example for "US government job listings":
+{"queries": ["site:usajobs.gov job openings", "site:jobs.state.gov vacancies", "USA federal jobs usajobs.gov listings", "data.gov employment dataset", "site:opm.gov job opportunities"]}
 """
 
 PLANNER_USER = """Goal: {prompt}
 
-Generate 5-8 specific search queries to find high-quality data sources for this goal.
-Prefer government and official sources.
+Generate 5 specific search queries to find pages containing this data.
+Each query should target a specific known website or domain likely to have this data.
+Queries must find pages with actual data tables or listings, not news or commentary.
 
-Return JSON: {{"queries": ["query1", "query2", ...]}}
+Return JSON: {{"queries": ["query1", "query2", "query3", "query4", "query5"]}}
 """
 
 

@@ -52,7 +52,7 @@ class OllamaClient:
         For Qwen3 models, think:false disables the chain-of-thought preamble
         that otherwise adds 30-60s of silence before the first real token.
         """
-        options: dict = {"temperature": temperature, "num_predict": 1024}
+        options: dict = {"temperature": temperature, "num_predict": 2048, "num_ctx": 4096}
 
         payload: dict = {
             "model": self.model,

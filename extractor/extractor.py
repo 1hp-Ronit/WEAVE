@@ -35,13 +35,16 @@ CONTENT (from {source_url}):
 {content}
 ---
 
-Return JSON: {{"records": [{{field: value, ...}}, ...]}}
-If no records found, return {{"records": []}}
+Return ONLY complete valid JSON - max 5 records:
+{{"records": [{{...}}, {{...}}]}}
+If no records: {{"records": []}}
+IMPORTANT: JSON must be complete and valid. Include all schema fields.
 """
 
-# Qwen's context window is large but we chunk to be safe
-MAX_CONTENT_CHARS = 4000
-MAX_CHUNKS_PER_PAGE = 3
+# qwen2.5:7b handles larger context well
+MAX_CONTENT_CHARS = 6000
+MAX_CHUNKS_PER_PAGE = 5  # process more chunks per page
+
 
 async def extract_records(
     content: str,
@@ -63,10 +66,12 @@ async def extract_records(
     )
 
     all_records = []
-    for i, chunk in enumerate(chunks):
+    for i, chunk in enumerate(chunks[:MAX_CHUNKS_PER_PAGE]):
         records = await _extract_chunk(chunk, source_url, field_guide)
         all_records.extend(records)
         logger.info(f"chunk_{i+1}_done", records_found=len(records))
+    if len(chunks) > MAX_CHUNKS_PER_PAGE:
+        logger.info("chunks_capped", total=len(chunks), processed=MAX_CHUNKS_PER_PAGE, url=source_url)
 
     # Deduplicate by title/content similarity (simple hash-based)
     unique_records = _deduplicate(all_records)

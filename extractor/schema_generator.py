@@ -16,28 +16,28 @@ from utils.logger import get_logger
 
 logger = get_logger(__name__)
 
-SCHEMA_SYSTEM_PROMPT = """You are a data architect. Your job is to design JSON schemas for datasets.
+SCHEMA_SYSTEM_PROMPT = """You are a data architect. Output ONLY valid JSON with no explanation or markdown.
 
-Given a dataset description, output a JSON object with:
-- "fields": array of field definitions
-- "dataset_name": a snake_case name for this dataset
-- "description": one sentence describing the dataset
+Output this exact structure:
+{
+  "dataset_name": "snake_case_name",
+  "description": "one sentence description",
+  "fields": [
+    {"name": "field_name", "type": "string", "description": "short description", "required": true}
+  ]
+}
 
-Each field must have:
-- "name": snake_case field name
-- "type": one of "string", "number", "boolean", "date", "array"
-- "description": what this field contains
-- "required": true/false
-
-Output ONLY valid JSON, no explanation, no markdown.
+Rules:
+- Types: string, number, boolean, date only
+- 6-10 fields total
+- Always include: id, source_url, scraped_at
+- Output must be complete, valid, parseable JSON
 """
 
-SCHEMA_USER_TEMPLATE = """Design a JSON schema for this dataset:
+SCHEMA_USER_TEMPLATE = """Design a JSON schema for this dataset: {prompt}
 
-{prompt}
-
-Think about what structured fields would be most useful for querying and filtering this data.
-Include 5-15 fields. Always include: id, source_url, scraped_at.
+Include the 6-8 most useful fields for querying and filtering this data, plus id, source_url, scraped_at.
+Output complete valid JSON only. No explanation, no markdown.
 """
 
 
@@ -70,17 +70,58 @@ async def generate_schema(prompt: str) -> dict:
 
 
 def _fallback_schema(prompt: str) -> dict:
-    """Basic fallback schema if LLM fails to generate one."""
-    return {
-        "dataset_name": "generic_dataset",
-        "description": f"Dataset for: {prompt[:80]}",
-        "fields": [
-            {"name": "id", "type": "string", "description": "Unique record ID", "required": True},
-            {"name": "title", "type": "string", "description": "Record title", "required": True},
-            {"name": "content", "type": "string", "description": "Main content", "required": False},
+    """Keyword-aware fallback schema if LLM fails to generate one."""
+    p = prompt.lower()
+
+    if any(w in p for w in ["job", "career", "vacancy", "recruit", "employ", "hiring"]):
+        name = "job_listings"
+        fields = [
+            {"name": "id", "type": "string", "description": "Unique ID", "required": True},
+            {"name": "job_title", "type": "string", "description": "Job title", "required": True},
+            {"name": "department", "type": "string", "description": "Department or agency", "required": False},
+            {"name": "location", "type": "string", "description": "Job location", "required": False},
+            {"name": "salary", "type": "string", "description": "Salary or pay grade", "required": False},
+            {"name": "deadline", "type": "string", "description": "Application deadline", "required": False},
             {"name": "source_url", "type": "string", "description": "Source URL", "required": True},
             {"name": "scraped_at", "type": "date", "description": "Scrape timestamp", "required": True},
-        ],
+        ]
+    elif any(w in p for w in ["news", "article", "press", "media"]):
+        name = "news_articles"
+        fields = [
+            {"name": "id", "type": "string", "description": "Unique ID", "required": True},
+            {"name": "headline", "type": "string", "description": "Article headline", "required": True},
+            {"name": "summary", "type": "string", "description": "Article summary", "required": False},
+            {"name": "published_date", "type": "date", "description": "Publication date", "required": False},
+            {"name": "author", "type": "string", "description": "Author name", "required": False},
+            {"name": "source_url", "type": "string", "description": "Source URL", "required": True},
+            {"name": "scraped_at", "type": "date", "description": "Scrape timestamp", "required": True},
+        ]
+    elif any(w in p for w in ["product", "price", "shop", "store", "ecommerce"]):
+        name = "products"
+        fields = [
+            {"name": "id", "type": "string", "description": "Unique ID", "required": True},
+            {"name": "product_name", "type": "string", "description": "Product name", "required": True},
+            {"name": "price", "type": "number", "description": "Product price", "required": False},
+            {"name": "category", "type": "string", "description": "Product category", "required": False},
+            {"name": "description", "type": "string", "description": "Product description", "required": False},
+            {"name": "source_url", "type": "string", "description": "Source URL", "required": True},
+            {"name": "scraped_at", "type": "date", "description": "Scrape timestamp", "required": True},
+        ]
+    else:
+        name = "dataset"
+        fields = [
+            {"name": "id", "type": "string", "description": "Unique ID", "required": True},
+            {"name": "title", "type": "string", "description": "Record title", "required": True},
+            {"name": "description", "type": "string", "description": "Details", "required": False},
+            {"name": "date", "type": "date", "description": "Relevant date", "required": False},
+            {"name": "source_url", "type": "string", "description": "Source URL", "required": True},
+            {"name": "scraped_at", "type": "date", "description": "Scrape timestamp", "required": True},
+        ]
+
+    return {
+        "dataset_name": name,
+        "description": f"Dataset for: {prompt[:80]}",
+        "fields": fields,
     }
 
 

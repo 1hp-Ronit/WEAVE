@@ -14,10 +14,10 @@ class Settings(BaseSettings):
 
     # Ollama
     ollama_base_url: str = "http://localhost:11434"
-    ollama_model: str = "phi3:mini"  # match whatever `ollama list` shows
+    ollama_model: str = "qwen2.5:7b"  # match whatever `ollama list` shows
     # Timeout in seconds for a single LLM call.
     # phi3:mini on CPU averages ~30-60s per response — 180s is plenty.
-    ollama_timeout: float = 180.0
+    ollama_timeout: float = 400.0
 
     # Database
     sqlite_db_path: str = "./data/prompt2dataset.db"

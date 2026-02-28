@@ -63,12 +63,23 @@ class VectorStore:
 
         collection = self._get_or_create_collection(dataset_id)
 
-        texts = [self._record_to_text(r) for r in records]
-        ids = [r.get("id", f"rec_{i}") for i, r in enumerate(records)]
+        # Always generate fresh UUIDs for ChromaDB — record IDs from the LLM
+        # may be integers, duplicates, or None, all of which ChromaDB rejects.
+        import uuid as _uuid
+        valid_records = []
+        for r in records:
+            r = dict(r)
+            if not r.get("id") or not isinstance(r.get("id"), str):
+                r["id"] = str(_uuid.uuid4())
+            valid_records.append(r)
+
+        texts = [self._record_to_text(r) for r in valid_records]
+        # Use fresh UUIDs for ChromaDB IDs to guarantee uniqueness
+        ids = [str(_uuid.uuid4()) for _ in valid_records]
 
         # Build metadata (ChromaDB only supports str/int/float/bool)
         metadatas = []
-        for r in records:
+        for r in valid_records:
             meta = {}
             for k, v in r.items():
                 if isinstance(v, (str, int, float, bool)) and v is not None:
@@ -77,7 +88,7 @@ class VectorStore:
                     meta[k] = json.dumps(v)
             metadatas.append(meta)
 
-        logger.info("embedding_records", dataset_id=dataset_id, count=len(records))
+        logger.info("embedding_records", dataset_id=dataset_id, count=len(valid_records))
         embeddings = self.embedder.encode(texts, show_progress_bar=False).tolist()
 
         # Upsert to handle re-runs gracefully

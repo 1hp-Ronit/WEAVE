@@ -21,23 +21,57 @@ logger = get_logger(__name__)
 
 # ── Node: Discover URLs ───────────────────────────────────────────────────────
 
+# Domains that never contain useful structured data
+BLOCKLIST = {
+    "news.ycombinator.com", "reddit.com", "twitter.com", "facebook.com",
+    "linkedin.com", "youtube.com", "wikipedia.org", "academia.edu",
+    "researchgate.net", "medium.com", "quora.com", "stackoverflow.com",
+    "github.com", "slideshare.net", "scribd.com", "amazon.com",
+    "ebay.com", "etsy.com", "yelp.com", "tripadvisor.com",
+}
+
+def _is_valid_url(url: str, prompt: str) -> bool:
+    """Filter out irrelevant URLs based on blocklist and basic relevance."""
+    from urllib.parse import urlparse
+    try:
+        domain = urlparse(url).netloc.lower().replace("www.", "")
+        # Block known junk domains
+        if any(blocked in domain for blocked in BLOCKLIST):
+            return False
+        # Block PDF files — often scanned images with no extractable text
+        if url.lower().endswith(".pdf"):
+            return False
+        return True
+    except Exception:
+        return False
+
+
 async def discover_urls(state: AgentState) -> dict:
     queries = state["search_queries"]
+    prompt = state["prompt"]
     logger.info("discovering_urls", query_count=len(queries))
 
     search_tasks = [jina_client.search(q, num_results=5) for q in queries]
     results = await asyncio.gather(*search_tasks, return_exceptions=True)
 
     urls = []
+    rejected = []
     for result in results:
         if isinstance(result, Exception):
             logger.warning("search_failed", error=str(result))
             continue
         for item in result:
-            if item.get("url") and item["url"] not in urls:
-                urls.append(item["url"])
+            url = item.get("url")
+            if not url:
+                continue
+            if url in urls:
+                continue
+            if _is_valid_url(url, prompt):
+                urls.append(url)
+            else:
+                rejected.append(url)
 
-    logger.info("urls_discovered", count=len(urls), urls=urls[:3])
+    logger.info("urls_discovered", count=len(urls), rejected=len(rejected), urls=urls[:3])
     return {"discovered_urls": urls, "status": "scraping"}
 
 
