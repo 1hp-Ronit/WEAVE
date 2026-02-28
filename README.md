@@ -1,6 +1,6 @@
 # 🗄️ WEAVE
 
-<img width="534" height="531" alt="image" src="https://github.com/user-attachments/assets/47fd149d-985d-464e-b37f-8991e2a8d8bc" />
+<img width="267" height="263" alt="image" src="https://github.com/user-attachments/assets/47fd149d-985d-464e-b37f-8991e2a8d8bc" />
 
 
 > **Turn a single sentence into a live, queryable, self-updating enterprise database — fully automated.**
