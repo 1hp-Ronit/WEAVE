@@ -1,36 +1,38 @@
-# 🗄️ Prompt2Dataset
+# 🗄️ WEAVE
 
 > **Turn a single sentence into a live, queryable, self-updating enterprise database — fully automated.**
 
-Prompt2Dataset is an AI-powered data pipeline that lets companies describe the data they need in plain English. A multi-agent system then autonomously finds the best sources on the web, scrapes them, structures the raw content into a clean schema using a local LLM, stores everything in a hybrid SQL + vector database, and keeps it automatically refreshed — all exposed through a REST API.
+Prompt2Dataset is an AI-powered data pipeline that lets companies describe the data they need in plain English. A multi-agent system autonomously finds the best sources on the web, scrapes them, structures the raw content into a clean schema using a local LLM, stores everything in a hybrid SQL + vector database, and keeps it automatically refreshed — all exposed through a REST API.
 
-No data engineers. No manual pipelines. Just a prompt.
+**No data engineers. No manual pipelines. Just a prompt.**
 
 ---
 
 ## 🎯 The Problem
 
-Companies constantly need niche, up-to-date datasets — competitor pricing, job market data, regulatory filings, industry news, government procurement listings. Building and maintaining these data pipelines is expensive, slow, and requires specialized engineering talent. Existing data vendors sell generic datasets that rarely match a company's exact needs.
+Companies constantly need niche, up-to-date datasets — competitor pricing, job market data, regulatory filings, industry news, government procurement listings. Building and maintaining these pipelines is expensive, slow, and requires specialized engineering talent. Existing data vendors sell generic datasets that rarely match a company's exact needs.
 
 ## 💡 The Solution
 
-Prompt2Dataset eliminates the pipeline entirely. A company describes what they need:
+Prompt2Dataset eliminates the pipeline entirely. A company describes what they need in plain English:
 
-> *"Track software engineering job listings from US federal government sites"*
+> *"Build a job listings dataset from US government employment sites"*
 
-And within minutes they have a structured, queryable, auto-refreshing dataset — with semantic search, SQL filtering, and a REST API ready to plug into their products.
+Within minutes they have a structured, queryable, auto-refreshing dataset — with semantic search, SQL filtering, and a REST API ready to plug into their products.
 
 ---
 
 ## ✨ Key Features
 
 - **Natural language to dataset** — describe your data need in plain English, get back a fully structured database
-- **Auto-schema generation** — the LLM designs the right schema for your data (fields, types, relationships) automatically
-- **Hybrid search** — query your data with SQL filters (exact matches) or semantic search (meaning-based) simultaneously
+- **Auto-schema generation** — the LLM designs the right schema for your data automatically (field names, types, relationships)
+- **Hybrid search** — query with SQL filters (exact matches) or semantic search (meaning-based) simultaneously
 - **Self-updating** — APScheduler re-runs the pipeline every 24 hours to keep data fresh without any human intervention
 - **Fully local LLM** — all AI inference runs on-device via Ollama; no data leaves your infrastructure
-- **REST API** — every dataset is instantly accessible via a clean FastAPI endpoint, ready to integrate into any product
+- **REST API** — every dataset is instantly accessible via a clean FastAPI endpoint
 - **Background processing** — dataset creation is non-blocking; poll for status while the pipeline runs
+- **Smart URL filtering** — automatically rejects irrelevant domains (forums, social media, academic papers)
+- **Resilient extraction** — failed pages are skipped gracefully; partial results are always saved
 
 ---
 
@@ -49,21 +51,21 @@ And within minutes they have a structured, queryable, auto-refreshing dataset �
                         │  ┌─────────┐      ┌──────────────┐  │
                         │  │ Planner │─────▶│ URL Discovery│  │
                         │  └─────────┘      └──────┬───────┘  │
-                        │                          │           │
-                        │                          ▼           │
-                        │                   ┌──────────┐       │
-                        │                   │  Crawler │       │
-                        │                   └──────┬───┘       │
-                        │                          │           │
-                        │                          ▼           │
-                        │                   ┌──────────┐       │
-                        │                   │Extractor │       │
-                        │                   └──────┬───┘       │
-                        │                          │           │
-                        │                          ▼           │
-                        │                   ┌──────────┐       │
-                        │                   │  Store   │       │
-                        │                   └──────────┘       │
+                        │  Generates targeted       │          │
+                        │  search queries &         ▼          │
+                        │  auto-designs schema  ┌──────────┐  │
+                        │                       │  Crawler │  │
+                        │                       └──────┬───┘  │
+                        │  Jina AI reads every         │       │
+                        │  URL to clean markdown       ▼       │
+                        │                       ┌──────────┐  │
+                        │                       │Extractor │  │
+                        │                       └──────┬───┘  │
+                        │  qwen2.5:7b pulls            │       │
+                        │  structured records          ▼       │
+                        │                       ┌──────────┐  │
+                        │                       │  Store   │  │
+                        │                       └──────────┘  │
                         └─────────────────────────────────────┘
                                            │
                   ┌────────────────────────┼──────────────────────┐
@@ -85,11 +87,11 @@ And within minutes they have a structured, queryable, auto-refreshing dataset �
 | Step | What Happens |
 |------|-------------|
 | **Plan** | LLM generates targeted search queries and auto-designs a JSON schema for the dataset |
-| **Discover** | Jina AI Search finds the best URLs across the web for each query |
-| **Crawl** | Jina AI Reader converts every URL (HTML, PDF, JS-rendered) into clean markdown |
-| **Extract** | Local LLM reads the markdown and extracts structured records matching the schema |
-| **Store** | Records are written to SQLite (structured queries) and ChromaDB (semantic search) |
-| **Refresh** | APScheduler re-runs the pipeline on a configurable interval to keep data current |
+| **Discover** | Jina AI Search finds the best URLs; irrelevant domains filtered out automatically |
+| **Crawl** | Jina AI Reader converts every URL (HTML, PDFs, JS-rendered) into clean markdown |
+| **Extract** | Local LLM reads the markdown and pulls structured records matching the schema |
+| **Store** | Records written to SQLite (structured queries) and ChromaDB (semantic search) |
+| **Refresh** | APScheduler re-runs the full pipeline on a configurable interval |
 
 ---
 
@@ -98,14 +100,14 @@ And within minutes they have a structured, queryable, auto-refreshing dataset �
 | Layer | Tool | Why |
 |-------|------|-----|
 | Agent Orchestration | [LangGraph](https://github.com/langchain-ai/langgraph) | Stateful multi-step agent graph with retry logic |
-| URL Discovery | [Jina AI Search](https://jina.ai) | High-quality search results with structured metadata |
+| URL Discovery | [Jina AI Search](https://jina.ai) | High-quality search with structured metadata |
 | Web Extraction | [Jina AI Reader](https://jina.ai) | Converts any URL (incl. PDFs, JS sites) to clean markdown |
-| LLM Inference | [Ollama](https://ollama.com) + phi3:mini | Fully local, no data leaves the machine |
+| LLM Inference | [Ollama](https://ollama.com) + qwen2.5:7b | Fully local, reliable JSON extraction, no data leaves the machine |
 | Relational DB | SQLite | Zero-config, swappable to Postgres in one line |
 | Vector DB | [ChromaDB](https://www.trychroma.com) | Fast local semantic search with embeddings |
 | Embeddings | sentence-transformers (all-MiniLM-L6-v2) | Lightweight, runs on CPU |
 | API Layer | [FastAPI](https://fastapi.tiangolo.com) | Async, auto-documented, production-ready |
-| Scheduler | APScheduler | Background refresh jobs without a separate service |
+| Scheduler | APScheduler | Background refresh without a separate service |
 
 ---
 
@@ -119,8 +121,10 @@ And within minutes they have a structured, queryable, auto-refreshing dataset �
 ### 1. Pull the LLM
 
 ```bash
-ollama pull phi3:mini
+ollama pull qwen2.5:7b
 ```
+
+> ⚠️ This is a 4.7GB download. Run this first while you set up the rest.
 
 ### 2. Clone and set up
 
@@ -141,11 +145,20 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-Edit `.env` and set:
+Edit `.env`:
+
 ```env
-JINA_API_KEY=jina_your_key_here   # required
-OLLAMA_MODEL=phi3:mini
-OLLAMA_TIMEOUT=180
+JINA_API_KEY=your_key_here        # required — get free at jina.ai
+OLLAMA_MODEL=qwen2.5:7b
+OLLAMA_TIMEOUT=400
+SQLITE_DB_PATH=./data/prompt2dataset.db
+CHROMA_DB_PATH=./data/chromadb
+REFRESH_INTERVAL_HOURS=24
+API_HOST=0.0.0.0
+API_PORT=8000
+LOG_LEVEL=INFO
+MAX_PAGES_PER_RUN=5
+MAX_SCRAPE_RETRIES=3
 ```
 
 ### 4. Verify setup
@@ -154,7 +167,7 @@ OLLAMA_TIMEOUT=180
 python debug_pipeline.py
 ```
 
-All 6 steps should pass. This confirms Ollama, Jina, and the database are all working.
+All 6 steps should pass — confirms Ollama, Jina, and the database are all working.
 
 ### 5. Start the API
 
@@ -173,28 +186,25 @@ Visit **[http://localhost:8000/docs](http://localhost:8000/docs)** for the inter
 POST /datasets/create
 ```
 ```json
-{ "prompt": "Track software engineering job listings from US federal government sites" }
+{ "prompt": "Build a job listings dataset from US government employment sites" }
 ```
 ```json
 { "dataset_id": "abc-123", "status": "queued", "message": "Poll /datasets/abc-123/status for updates." }
 ```
+
+> ⏱️ Pipeline takes 60–90 minutes with qwen2.5:7b on CPU. Poll status while it runs.
 
 ### Check Pipeline Status
 ```bash
 GET /datasets/{dataset_id}/status
 ```
 ```json
-{ "pipeline_status": "done", "records_in_db": 47, "error": null }
+{ "pipeline_status": "done", "records_in_db": 60, "error": null }
 ```
 
-### Browse Records (Paginated)
+### Browse Records
 ```bash
 GET /datasets/{dataset_id}/records?limit=20&offset=0
-```
-
-### Filter Records
-```bash
-GET /datasets/{dataset_id}/records?filter={"location":"remote"}
 ```
 
 ### Semantic Search
@@ -228,11 +238,11 @@ DELETE /datasets/{dataset_id}
 
 | Company Type | Prompt | Dataset Created |
 |-------------|--------|----------------|
-| Recruitment firm | *"Software engineering jobs from US federal government .gov sites"* | Structured job listings with title, department, salary, location, deadline |
-| Legal tech | *"Recent FTC enforcement actions and settlements"* | Case records with date, parties, violation type, penalty amount |
-| Supply chain | *"US port delays and shipping disruption reports"* | Incident records with port, date, cause, estimated delay |
-| Market research | *"SaaS product launches and funding announcements"* | Company records with product, funding round, amount, investors |
-| Compliance | *"OSHA workplace safety violations and fines"* | Violation records with company, date, standard cited, penalty |
+| Recruitment firm | *"Job listings from US federal government .gov sites"* | job_title, agency, location, salary_range, deadline |
+| Legal tech | *"Recent FTC enforcement actions and settlements"* | case, parties, violation_type, penalty, date |
+| Supply chain | *"US port delays and shipping disruption reports"* | port, date, cause, estimated_delay |
+| Market research | *"SaaS product launches and funding announcements"* | company, product, funding_round, amount, investors |
+| Compliance | *"OSHA workplace safety violations and fines"* | company, violation, standard_cited, penalty |
 
 ---
 
@@ -242,17 +252,17 @@ DELETE /datasets/{dataset_id}
 prompt2dataset/
 ├── agent/
 │   ├── orchestrator.py     # LangGraph graph — wires all pipeline steps together
-│   ├── planner.py          # Prompt → search queries + schema
+│   ├── planner.py          # Prompt → targeted search queries + schema design
 │   └── state.py            # Typed agent state definition
 ├── scraper/
 │   ├── jina_client.py      # Jina Search (URL discovery) + Reader (page → markdown)
-│   └── crawler.py          # Concurrent multi-URL crawler with rate limiting
+│   └── crawler.py          # Concurrent multi-URL crawler with URL filtering
 ├── extractor/
-│   ├── ollama_client.py    # Streaming Ollama client with timeout + retry
-│   ├── schema_generator.py # LLM-powered JSON schema designer
-│   └── extractor.py        # Markdown → structured records (chunked)
+│   ├── ollama_client.py    # Streaming Ollama client (qwen2.5:7b) with timeout + retry
+│   ├── schema_generator.py # LLM-powered JSON schema designer with smart fallback
+│   └── extractor.py        # Markdown → structured records (chunked, resilient)
 ├── database/
-│   ├── sql_store.py        # Dynamic SQLite tables (one per dataset)
+│   ├── sql_store.py        # Dynamic SQLite tables (one per dataset, auto-recreated)
 │   ├── vector_store.py     # ChromaDB collections for semantic search
 │   └── db_manager.py       # Unified interface — rest of app talks only to this
 ├── api/
@@ -280,14 +290,12 @@ prompt2dataset/
 
 ## ⚙️ Configuration
 
-All settings are controlled via `.env`:
-
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `JINA_API_KEY` | — | **Required.** Get free at jina.ai |
-| `OLLAMA_MODEL` | `phi3:mini` | Any model from `ollama list` |
-| `OLLAMA_TIMEOUT` | `180` | Seconds per LLM call. Increase for larger models |
-| `MAX_PAGES_PER_RUN` | `20` | URLs scraped per pipeline run |
+| `JINA_API_KEY` | — | **Required.** Free at jina.ai |
+| `OLLAMA_MODEL` | `qwen2.5:7b` | Any model from `ollama list` |
+| `OLLAMA_TIMEOUT` | `400` | Seconds per LLM call |
+| `MAX_PAGES_PER_RUN` | `5` | URLs scraped per pipeline run |
 | `REFRESH_INTERVAL_HOURS` | `24` | How often datasets auto-refresh |
 | `SQLITE_DB_PATH` | `./data/prompt2dataset.db` | SQLite file location |
 | `CHROMA_DB_PATH` | `./data/chromadb` | ChromaDB persistence directory |
@@ -301,18 +309,16 @@ All settings are controlled via `.env`:
 - [ ] Postgres backend for production scale
 - [ ] Webhook notifications when refresh completes
 - [ ] Dataset versioning and change diffs
-- [ ] Cloud deployment (Docker + Railway/Render one-click)
-- [ ] Support for structured data sources (CSV, APIs, RSS feeds)
+- [ ] Docker + one-click cloud deployment
+- [ ] Support for structured sources (CSV, RSS, REST APIs)
 - [ ] Web UI dashboard for non-technical users
+- [ ] GPU acceleration for faster inference
 
 ---
 
 ## 👥 Built For
 
-This project was built as a hackathon submission. The core insight: **data engineering is a solved problem for generic datasets, but companies constantly need niche, fresh, custom data** — and no tool today lets them get it without writing code. Prompt2Dataset bridges that gap.
+This project was built as a hackathon submission. The core insight: **data engineering is a solved problem for generic datasets, but companies constantly need niche, fresh, custom data** — and no tool today lets them get it without writing code. Prompt2Dataset bridges that gap with a fully local, privacy-preserving AI pipeline.
 
 ---
 
-## 📄 License
-
-MIT
