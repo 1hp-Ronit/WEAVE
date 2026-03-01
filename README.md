@@ -5,7 +5,7 @@
 
 > **Turn a single sentence into a live, queryable, self-updating enterprise database — fully automated.**
 
-Prompt2Dataset is an AI-powered data pipeline that lets companies describe the data they need in plain English. A multi-agent system autonomously finds the best sources on the web, scrapes them, structures the raw content into a clean schema using a local LLM, stores everything in a hybrid SQL + vector database, and keeps it automatically refreshed — all exposed through a REST API.
+Weave is an AI-powered data pipeline that lets companies describe the data they need in plain English. A multi-agent system autonomously finds the best sources on the web, scrapes them, structures the raw content into a clean schema using a local LLM, stores everything in a hybrid SQL + vector database, and keeps it automatically refreshed — all exposed through a REST API.
 
 **No data engineers. No manual pipelines. Just a prompt.**
 
@@ -17,7 +17,7 @@ Companies constantly need niche, up-to-date datasets — competitor pricing, job
 
 ## 💡 The Solution
 
-Prompt2Dataset eliminates the pipeline entirely. A company describes what they need in plain English:
+Weave eliminates the pipeline entirely. A company describes what they need in plain English:
 
 > *"Build a job listings dataset from US government employment sites"*
 
